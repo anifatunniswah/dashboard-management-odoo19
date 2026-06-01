@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+  <t t-name="dashboard_blti.ManagementDashboard">
+    <div class="mgmt_dashboard">
+      <!-- HEADER -->
+      <div class="mgmt_header">
+        <div class="mgmt_header_left">
+          <h1 class="mgmt_title">BLTI Dashboard</h1>
+        </div>
+        <select class="form-select form-select-sm mgmt_period_select" t-on-change="onChangePeriod" t-att-value="state.period">
+          <option value="last_7_days">Last 7 Days</option>
+          <option value="last_30_days">Last 30 Days</option>
+          <option value="this_month">This Month</option>
+          <option value="this_year">This Year</option>
+        </select>
+      </div>
+
+      <!-- LOADING / ERROR -->
+      <t t-if="state.loading">
+        <div class="mgmt_loading"><div class="mgmt_spinner"/><div>Loading data...</div></div>
+      </t>
+      <t t-elif="state.error">
+        <div class="alert alert-danger"><t t-esc="state.error"/></div>
+      </t>
+
+      <t t-elif="state.data">
+        <div class="mgmt_period_badge">
+          <span>📅</span> <t t-esc="state.data.period.date_from"/> – <t t-esc="state.data.period.date_to"/>
+        </div>
+
+        <!-- ================= SALES SECTION ================= -->
+        <div class="mgmt_section">
+          <div class="mgmt_section_header mgmt_hdr_sales">
+            <span class="mgmt_section_icon">💰</span>
+            <span class="mgmt_section_title">Sales</span>
+          </div>
+          <!-- KPI Cards (baris pertama) -->
+          <div class="mgmt_cards">
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openSalesOrders">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.sales.total_revenue)"/></div>
+              <div class="mgmt_card_label">Total Revenue</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openSalesOrders">
+              <div class="mgmt_card_value"><t t-esc="state.data.sales.total_sales_orders"/></div>
+              <div class="mgmt_card_label">Sales Orders</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openQuotations">
+              <div class="mgmt_card_value"><t t-esc="state.data.sales.total_quotations"/></div>
+              <div class="mgmt_card_label">Quotations</div>
+            </div>
+            <div class="mgmt_card">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.sales.average_order)"/></div>
+              <div class="mgmt_card_label">Avg Order</div>
+            </div>
+          </div>
+
+          <!-- Dua kolom: Kiri (3 list) dan Kanan (Monthly Revenue) -->
+          <div class="mgmt_two_columns">
+            <div class="mgmt_half">
+              <!-- Top Salespersons -->
+              <t t-if="state.data.sales.top_salespersons and Object.keys(state.data.sales.top_salespersons).length">
+                <div class="mgmt_subsection">
+                  <div class="mgmt_subtitle">Top Salespersons</div>
+                  <div class="mgmt_small_list">
+                    <t t-foreach="Object.entries(state.data.sales.top_salespersons).slice(0,5)" t-as="entry" t-key="entry[0]">
+                      <div class="mgmt_small_item" t-on-click="openTopSalespersons">
+                        <span><t t-esc="entry[0]"/></span>
+                        <span><t t-esc="formatCurrency(entry[1])"/></span>
+                      </div>
+                    </t>
+                  </div>
+                </div>
+              </t>
+              <!-- Total Orders by Salesperson -->
+              <t t-if="state.data.sales.total_orders_by_salesperson and Object.keys(state.data.sales.total_orders_by_salesperson).length">
+                <div class="mgmt_subsection">
+                  <div class="mgmt_subtitle">Total Orders by Salesperson</div>
+                  <div class="mgmt_small_list">
+                    <t t-foreach="Object.entries(state.data.sales.total_orders_by_salesperson).slice(0,5)" t-as="entry" t-key="entry[0]">
+                      <div class="mgmt_small_item" t-on-click="openTopSalespersons">
+                        <span><t t-esc="entry[0]"/></span>
+                        <span><t t-esc="entry[1]"/> orders</span>
+                      </div>
+                    </t>
+                  </div>
+                </div>
+              </t>
+              <!-- Pipeline by Salespersons -->
+              <t t-if="state.data.sales.pipeline_by_salespersons and state.data.sales.pipeline_by_salespersons.length">
+                <div class="mgmt_subsection">
+                  <div class="mgmt_subtitle">Pipeline by Salesperson</div>
+                  <div class="mgmt_small_list">
+                    <t t-foreach="state.data.sales.pipeline_by_salespersons.slice(0,5)" t-as="item" t-key="item.user_name">
+                      <div class="mgmt_small_item" t-on-click="openPipelineBySalesperson">
+                        <span><t t-esc="item.user_name"/></span>
+                        <span><t t-esc="formatCurrency(item.value)"/></span>
+                      </div>
+                    </t>
+                  </div>
+                </div>
+              </t>
+            </div>
+            <div class="mgmt_half">
+              <!-- Monthly Revenue (last 12 months, tampilkan semua) -->
+              <t t-if="state.data.sales.monthly_revenue and state.data.sales.monthly_revenue.length">
+                <div class="mgmt_subsection">
+                  <div class="mgmt_subtitle">Monthly Revenue (Last 12 Months)</div>
+                  <div class="mgmt_small_list">
+                    <t t-foreach="state.data.sales.monthly_revenue" t-as="trend" t-key="trend.month">
+                      <div class="mgmt_small_item">
+                        <span><t t-esc="trend.month"/></span>
+                        <span><t t-esc="formatCurrency(trend.value)"/></span>
+                      </div>
+                    </t>
+                  </div>
+                </div>
+              </t>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= PURCHASE SECTION ================= -->
+        <div class="mgmt_section" t-if="state.data.purchase.available">
+          <div class="mgmt_section_header mgmt_hdr_purchase">
+            <span class="mgmt_section_icon">🛒</span>
+            <span class="mgmt_section_title">Purchase</span>
+          </div>
+          <!-- KPI Cards: tambahkan Purchase Value -->
+          <div class="mgmt_cards">
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openRFQ">
+              <div class="mgmt_card_value"><t t-esc="state.data.purchase.total_rfq"/></div>
+              <div class="mgmt_card_label">Total RFQ</div>
+            </div>
+            <div class="mgmt_card mgmt_card_warn mgmt_card_clickable" t-on-click="openLateRFQ">
+              <div class="mgmt_card_value"><t t-esc="state.data.purchase.late_rfq"/></div>
+              <div class="mgmt_card_label">⚠ Late RFQ</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openPurchaseOrders">
+              <div class="mgmt_card_value"><t t-esc="state.data.purchase.total_purchase_orders"/></div>
+              <div class="mgmt_card_label">Purchase Orders</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openPurchaseOrders">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.purchase.total_purchase_value)"/></div>
+              <div class="mgmt_card_label">Purchase Value</div>
+            </div>
+          </div>
+
+          <!-- Dua kolom: Kiri (List RFQ + Vendor Purchase), Kanan (Receipt Status + Late Receipts) -->
+          <div class="mgmt_two_columns">
+            <div class="mgmt_half">
+              <!-- List RFQ (5 terbaru) -->
+              <t t-if="state.data.purchase.rfq_list and state.data.purchase.rfq_list.length">
+                <div class="mgmt_subsection">
+                  <div class="mgmt_subtitle">Recent RFQ</div>
+                  <div class="mgmt_small_list">
+                    <t t-foreach="state.data.purchase.rfq_list.slice(0,5)" t-as="rfq" t-key="rfq.id">
+                      <div class="mgmt_small_item" t-on-click="() => openRFQDetail(rfq.id)">
+                        <span><t t-esc="rfq.name"/> - <t t-esc="rfq.vendor"/></span>
+                        <span><t t-esc="formatCurrency(rfq.amount_total)"/></span>
+                      </div>
+                    </t>
+                  </div>
+                </div>
+              </t>
+              <!-- Vendor Purchase -->
+              <t t-if="state.data.purchase.vendor_purchase and state.data.purchase.vendor_purchase.labels and state.data.purchase.vendor_purchase.labels.length">
+                <div class="mgmt_subsection">
+                  <div class="mgmt_subtitle">Vendor Purchase</div>
+                  <div class="mgmt_small_list">
+                    <t t-foreach="state.data.purchase.vendor_purchase.labels.slice(0,5)" t-as="vendor" t-index="idx" t-key="idx">
+                      <div class="mgmt_small_item" t-on-click="openVendorPurchase">
+                        <span><t t-esc="vendor"/></span>
+                        <span><t t-esc="formatCurrency(state.data.purchase.vendor_purchase.values[idx])"/></span>
+                      </div>
+                    </t>
+                  </div>
+                </div>
+              </t>
+            </div>
+            <div class="mgmt_half">
+              <!-- Receipt Status -->
+              <t t-if="state.data.purchase.receipt_status">
+                <div class="mgmt_subsection">
+                  <div class="mgmt_subtitle">Receipt Status</div>
+                  <div class="mgmt_small_list">
+                    <div class="mgmt_small_item" t-on-click="() => openReceiptStatus('draft')">
+                      <span>Draft</span><span><t t-esc="state.data.purchase.receipt_status.draft || 0"/></span>
+                    </div>
+                    <div class="mgmt_small_item" t-on-click="() => openReceiptStatus('ready')">
+                      <span>Ready</span><span><t t-esc="state.data.purchase.receipt_status.ready || 0"/></span>
+                    </div>
+                    <div class="mgmt_small_item" t-on-click="() => openReceiptStatus('done')">
+                      <span>Done</span><span><t t-esc="state.data.purchase.receipt_status.done || 0"/></span>
+                    </div>
+                    <div class="mgmt_small_item" t-on-click="() => openReceiptStatus('cancel')">
+                      <span>Cancelled</span><span><t t-esc="state.data.purchase.receipt_status.cancel || 0"/></span>
+                    </div>
+                  </div>
+                </div>
+              </t>
+              <!-- Late Receipts -->
+              <t t-if="state.data.purchase.late_receipts and state.data.purchase.late_receipts.length">
+                <div class="mgmt_subsection">
+                  <div class="mgmt_subtitle">Late Receipts</div>
+                  <div class="mgmt_small_list">
+                    <t t-foreach="state.data.purchase.late_receipts.slice(0,5)" t-as="rec" t-key="rec.id">
+                      <div class="mgmt_small_item" t-on-click="openLateReceipts">
+                        <span><t t-esc="rec.name"/></span>
+                        <span>Delay <t t-esc="rec.delay"/> days</span>
+                      </div>
+                    </t>
+                  </div>
+                </div>
+              </t>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= INVENTORY SECTION ================= -->
+        <div class="mgmt_section" t-if="state.data.inventory.available">
+          <div class="mgmt_section_header mgmt_hdr_inventory">
+            <span class="mgmt_section_icon">📦</span>
+            <span class="mgmt_section_title">Inventory</span>
+          </div>
+          <div class="mgmt_cards">
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openDeliveryDone">
+              <div class="mgmt_card_value"><t t-esc="state.data.inventory.total_delivery_done"/></div>
+              <div class="mgmt_card_label">Delivery Done</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openReceiptDone">
+              <div class="mgmt_card_value"><t t-esc="state.data.inventory.total_receipt_done"/></div>
+              <div class="mgmt_card_label">Receipt Done</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openInternalTransferDone">
+              <div class="mgmt_card_value"><t t-esc="state.data.inventory.total_internal_transfer_done"/></div>
+              <div class="mgmt_card_label">Internal Transfer</div>
+            </div>
+            <div class="mgmt_card">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.inventory.total_stock_value)"/></div>
+              <div class="mgmt_card_label">Stock Value</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= INVOICING SECTION ================= -->
+        <div class="mgmt_section" t-if="state.data.invoicing.available">
+          <div class="mgmt_section_header mgmt_hdr_invoice">
+            <span class="mgmt_section_icon">🧾</span>
+            <span class="mgmt_section_title">Invoicing &amp; Expenses</span>
+          </div>
+          <div class="mgmt_cards">
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openCustomerInvoices">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.invoicing.total_receivable)"/></div>
+              <div class="mgmt_card_label">Receivable</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openVendorBills">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.invoicing.total_payable)"/></div>
+              <div class="mgmt_card_label">Payable</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openFundRequests">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.invoicing.fund_requests)"/></div>
+              <div class="mgmt_card_label">Fund Requests</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openReimbursements">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.invoicing.reimbursements)"/></div>
+              <div class="mgmt_card_label">Reimbursements</div>
+            </div>
+          </div>
+          <div class="mgmt_cards">
+            <div class="mgmt_card">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.invoicing.avg_invoice)"/></div>
+              <div class="mgmt_card_label">Avg Invoice</div>
+            </div>
+            <div class="mgmt_card">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.invoicing.avg_bill)"/></div>
+              <div class="mgmt_card_label">Avg Bill</div>
+            </div>
+            <div class="mgmt_card">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.invoicing.avg_fund_request)"/></div>
+              <div class="mgmt_card_label">Avg Fund Request</div>
+            </div>
+            <div class="mgmt_card">
+              <div class="mgmt_card_value"><t t-esc="formatCurrency(state.data.invoicing.avg_reimbursement)"/></div>
+              <div class="mgmt_card_label">Avg Reimbursement</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= PROJECT SECTION ================= -->
+        <div class="mgmt_section" t-if="state.data.project.available">
+          <div class="mgmt_section_header mgmt_hdr_project">
+            <span class="mgmt_section_icon">📋</span>
+            <span class="mgmt_section_title">Project</span>
+          </div>
+          <div class="mgmt_cards">
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openProjects">
+              <div class="mgmt_card_value"><t t-esc="state.data.project.total_projects"/></div>
+              <div class="mgmt_card_label">Total Projects</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openCancelledProjects">
+              <div class="mgmt_card_value"><t t-esc="state.data.project.project_cancelled"/></div>
+              <div class="mgmt_card_label">Cancelled</div>
+            </div>
+            <div class="mgmt_card mgmt_card_clickable" t-on-click="openTasks">
+              <div class="mgmt_card_value"><t t-esc="state.data.project.total_tasks"/></div>
+              <div class="mgmt_card_label">Total Tasks</div>
+            </div>
+            <div class="mgmt_card mgmt_card_warn mgmt_card_clickable" t-on-click="openOverdueTasks">
+              <div class="mgmt_card_value"><t t-esc="state.data.project.overdue_tasks"/></div>
+              <div class="mgmt_card_label">⚠ Overdue Tasks</div>
+            </div>
+          </div>
+        </div>
+
+      </t>
+    </div>
+  </t>
+</templates>

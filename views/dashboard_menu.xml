@@ -1,0 +1,12 @@
+<odoo>
+    <menuitem id="menu_blti_dashboard_root"
+              name="BLTI Dashboard"
+              sequence="5"
+              web_icon="dashboard_blti,static/description/icon.png"/>
+
+    <menuitem id="menu_blti_management"
+              name="Dashboard"
+              parent="menu_blti_dashboard_root"
+              action="action_dashboard_blti_management"
+              sequence="10"/>
+</odoo>
